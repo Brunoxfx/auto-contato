@@ -41,7 +41,7 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
         <T>IDENTIFICAÇÃO DAS PARTES CONTRATANTES</T>
         <p className="mt-[0.6em] font-bold">CONTRATANTE</p>
         <p><b>Razão Social:</b> PRODUTIVA SERVIÇOS DE ENGENHARIA LTDA</p>
-        <p><b>CNPJ:</b> 51.500.839.0001-20</p>
+        <p><b>CNPJ:</b> 51.500.839/0001-20</p>
         <p className="text-left">
           <b>Endereço:</b> Av. Engenheiro Luís Carlos Berrini, 1748 – Sala 705 - Cidade Monções, São Paulo - SP, 04571-000
         </p>
@@ -69,7 +69,7 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
           realização do serviço, devendo especificar os detalhes necessários à perfeita consecução do mesmo, e a forma
           de como ele deve ser entregue.
         </P>
-        <P><b>CLÁUSULA 3ª.</b> O CONTRATANTE deverá efetuar o pagamento na forma e condições estabelecidas na cláusula 6ª.</P>
+        <P><b>CLÁUSULA 3ª.</b> O CONTRATANTE deverá efetuar o pagamento na forma e condições estabelecidas na cláusula 5ª.</P>
         <T>OBRIGAÇÕES DO CONTRATADO</T>
         <P><b>CLÁUSULA 4ª.</b> O CONTRATADO deverá fornecer Nota Fiscal de Serviços, referente ao(s) pagamento(s) efetuado(s) pelo CONTRATANTE.</P>
       </Folha>
@@ -83,12 +83,16 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
           momento, sem que haja qualquer tipo de motivo relevante, não obstante a outra parte deverá ser avisada
           previamente por escrito, no prazo de 10 dias.
         </P>
-        <T>DO PRAZO</T>
         <P>
-          <b>CLÁUSULA 9ª – DA ALTERIDADE E DA NATUREZA DA RELAÇÃO</b> As partes reconhecem que a presente contratação
-          possui natureza exclusivamente civil e comercial, inexistindo qualquer vínculo empregatício entre a
-          CONTRATANTE (Produtiva Serviços de Engenharia Ltda.) e o CONTRATADO. O CONTRATADO declara que exerce suas
-          atividades de forma autônoma, assumindo integralmente os riscos e resultados de sua atividade profissional.
+          <b>CLÁUSULA 7ª – DA ALTERIDADE E DA NATUREZA DA RELAÇÃO</b>
+          <br />
+          As partes reconhecem que a presente contratação possui natureza exclusivamente civil e comercial,
+          inexistindo qualquer vínculo empregatício entre a CONTRATANTE (Produtiva Serviços de Engenharia Ltda.) e o
+          CONTRATADO.
+          <br />
+          O CONTRATADO declara que exerce suas atividades de forma autônoma, assumindo integralmente os riscos e
+          resultados de sua atividade profissional.
+          <br />
           Eventuais prejuízos, atrasos de pagamento ou inadimplência de clientes da CONTRATANTE não gerarão obrigação
           de repasse ou pagamento ao CONTRATADO.
         </P>
@@ -96,11 +100,6 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
           Fica expressamente reconhecido que não há subordinação jurídica, pessoalidade, habitualidade ou dependência
           econômica, cabendo ao CONTRATADO total liberdade na organização de sua execução de serviços, recursos e
           equipe.
-        </P>
-        <P>
-          Fica ainda estabelecido que não há subordinação, habitualidade, pessoalidade ou dependência econômica,
-          cabendo ao CONTRATADO gerir livremente sua equipe, meios e recursos necessários à execução dos serviços
-          contratados.
         </P>
         <P>Por estarem assim justos e contratados, firmam o presente instrumento, em duas vias de igual teor.</P>
         <p className="mt-[1.5em] text-right font-bold">

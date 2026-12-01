@@ -38,9 +38,47 @@ const CAMPOS: [RegExp, string, string][] = [
   [/^FUNÇÃO:\s*$/, "FUNÇÃO: ", "{funcao}"],
 ];
 
+/**
+ * Correções de texto do contrato original (aprovadas em 30/11/2026).
+ * Se o original for atualizado e um trecho não existir mais, só avisa.
+ */
+const CORRECOES: { nome: string; aplicar: (p: string, texto: string) => string | null }[] = [
+  {
+    nome: "CNPJ com barra",
+    aplicar: (p) => (p.includes("51.500.839.0001-20") ? p.replace("51.500.839.0001-20", "51.500.839/0001-20") : null),
+  },
+  {
+    nome: "Cláusula 3ª remete à 5ª (pagamento)",
+    aplicar: (p, t) =>
+      t.startsWith("CLÁUSULA 3ª") && p.includes("na cláusula 6ª") ? p.replace("na cláusula 6ª", "na cláusula 5ª") : null,
+  },
+  {
+    nome: "Título “DO PRAZO” sem cláusula removido",
+    aplicar: (_p, t) => (t === "DO PRAZO" ? "" : null),
+  },
+  {
+    nome: "Cláusula 9ª renumerada para 7ª",
+    aplicar: (p) => (p.includes("CLÁUSULA 9ª") ? p.replace("CLÁUSULA 9ª", "CLÁUSULA 7ª") : null),
+  },
+  {
+    nome: "Parágrafo repetido (“Fica ainda estabelecido…”) removido",
+    aplicar: (_p, t) => (t.startsWith("Fica ainda estabelecido que não há subordinação") ? "" : null),
+  },
+];
+const corrigidas = new Set<string>();
+
 const encontrados = new Set<string>();
 
-xml = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => {
+xml = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (original) => {
+  let p = original;
+  for (const c of CORRECOES) {
+    const r = c.aplicar(p, textoDo(p).trim());
+    if (r !== null) {
+      corrigidas.add(c.nome);
+      if (r === "") return "";
+      p = r;
+    }
+  }
   const texto = textoDo(p).trim();
 
   for (const [re, rotulo, tag] of CAMPOS) {
@@ -73,6 +111,10 @@ const faltando = esperados.filter((e) => !encontrados.has(e));
 if (faltando.length) {
   console.error("Não encontrei no template:", faltando.join(", "));
   process.exit(1);
+}
+
+for (const c of CORRECOES) {
+  console.log(corrigidas.has(c.nome) ? `  ✓ ${c.nome}` : `  ! não encontrado (já corrigido?): ${c.nome}`);
 }
 
 zip.file("word/document.xml", xml);
