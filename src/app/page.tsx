@@ -1,69 +1,157 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
+import { toast } from "sonner";
+import { ChevronRight, FileText, Loader2, Search } from "lucide-react";
+import { Dropzone } from "@/components/Dropzone";
+import { baixarContrato, guardarArquivosPendentes } from "@/lib/cliente";
+import type { Prestador } from "@/lib/tipos";
+import { mascaraCpf } from "@/lib/validators";
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+
+export default function Lista() {
+  const router = useRouter();
+  const [busca, setBusca] = useState("");
+  const [lista, setLista] = useState<Prestador[] | null>(null);
+  const [gerando, setGerando] = useState<number | null>(null);
+  const [libreoffice, setLibreoffice] = useState(true);
+  const buscaRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    fetch("/api/status").then((r) => r.json()).then((s) => setLibreoffice(s.libreoffice)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/prestadores?q=${encodeURIComponent(busca)}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then(setLista)
+        .catch(() => {});
+    }, 120);
+    return () => (clearTimeout(t), ctrl.abort());
+  }, [busca]);
+
+  // "/" foca a busca
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault();
+        buscaRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  const comecarComArquivos = (files: File[]) => {
+    guardarArquivosPendentes(files);
+    router.push("/prestadores/novo");
+  };
+
+  const gerar = async (p: Prestador) => {
+    setGerando(p.id!);
+    try {
+      await baixarContrato(p.id!, "pdf");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setGerando(null);
+    }
+  };
+
+  const vazio = lista !== null && lista.length === 0 && !busca;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mb-8 flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-marinho sm:text-3xl">Prestadores</h1>
+        <p className="text-sm text-zinc-500">Cadastre em segundos e gere o contrato de prestação de serviços.</p>
+      </div>
+
+      {!libreoffice && (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <b className="font-medium">LibreOffice não encontrado.</b> Os contratos saem em DOCX por enquanto. Para gerar
+          PDF, instale o{" "}
+          <a href="https://pt-br.libreoffice.org/baixe-ja/libreoffice-novo/" target="_blank" rel="noreferrer" className="underline">
+            LibreOffice
+          </a>{" "}
+          (gratuito) e reinicie o app.
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      <Dropzone onArquivos={comecarComArquivos} compacto={!vazio} />
+
+      {!vazio && (
+        <div className="relative mt-8 mb-4">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" />
+          <input
+            ref={buscaRef}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome ou CPF"
+            className="h-11 w-full rounded-xl border border-zinc-200 bg-white pr-12 pl-10 text-sm shadow-xs outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-bronze focus:ring-4 focus:ring-bronze-200/50"
+          />
+          <kbd className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md border border-zinc-200 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">/</kbd>
         </div>
-      </main>
+      )}
+
+      {lista === null ? (
+        <div className="grid h-40 place-items-center text-zinc-400">
+          <Loader2 className="size-5 animate-spin" />
+        </div>
+      ) : vazio ? (
+        <p className="mt-6 text-center text-sm text-zinc-500">
+          Nenhum prestador ainda. Solte um RG acima ou{" "}
+          <Link href="/prestadores/novo" className="font-medium text-bronze hover:underline">preencha à mão</Link>.
+        </p>
+      ) : lista.length === 0 ? (
+        <p className="py-12 text-center text-sm text-zinc-500">Ninguém encontrado para “{busca}”.</p>
+      ) : (
+        <ul className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-cartao">
+          {lista.map((p, i) => (
+            <motion.li
+              key={p.id}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: Math.min(i * 0.025, 0.3) }}
+              className="group flex items-center gap-4 border-b border-zinc-100 px-4 py-3.5 transition last:border-0 hover:bg-bronze-50/40 sm:px-5"
+            >
+              <Link href={`/prestadores/${p.id}`} className="flex min-w-0 flex-1 items-center gap-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-bronze-200 to-bronze-400 text-sm font-semibold text-white">
+                  {iniciais(p.nome)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-zinc-900">{p.nome}</span>
+                  <span className="block truncate text-xs text-zinc-500">
+                    <span className="font-mono">{mascaraCpf(p.cpf)}</span>
+                    {p.cidade && <> · {p.cidade}/{p.uf}</>}
+                  </span>
+                </span>
+                {p.funcao && (
+                  <span className="hidden rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 sm:inline">
+                    {p.funcao}
+                  </span>
+                )}
+              </Link>
+              <button
+                onClick={() => gerar(p)}
+                disabled={gerando === p.id}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition hover:border-bronze-200 hover:text-marinho disabled:opacity-60"
+              >
+                {gerando === p.id ? <Loader2 className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
+                <span className="hidden sm:inline">{libreoffice ? "PDF" : "DOCX"}</span>
+              </button>
+              <ChevronRight className="hidden size-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-zinc-500 sm:block" />
+            </motion.li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

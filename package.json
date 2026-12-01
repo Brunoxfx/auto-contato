@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "template": "tsx scripts/criar-template.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "docxtemplater": "^3.71.1",

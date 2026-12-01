@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Contratos · Produtiva Engenharia
 
-## Getting Started
+App local para cadastrar prestadores de serviço e gerar o **Contrato de Prestação de Serviços** a partir do template oficial (`templates/original.docx`).
 
-First, run the development server:
+- Solte a foto/PDF do **RG (antigo ou CIN), CNH ou comprovante de residência**: os campos se preenchem sozinhos (OCR local com Tesseract, sem enviar dados para fora).
+- **CEP** completa rua, bairro, cidade e UF pelo ViaCEP.
+- **Função** escolhida preenche os serviços da Cláusula 1ª (funções novas ficam salvas).
+- **Prévia ao vivo** do contrato enquanto você digita.
+- Gera **PDF** (com LibreOffice) ou **DOCX** com o logo, cabeçalho e formatação originais.
+
+## Rodar
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### PDF
+A conversão para PDF usa o [LibreOffice](https://pt-br.libreoffice.org/baixe-ja/libreoffice-novo/) (gratuito). Sem ele instalado, o app entrega o `.docx`. Se instalou em outro local, defina `SOFFICE_PATH` em `.env.local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### OCR
+Na primeira leitura o modelo de português do Tesseract é baixado e guardado em `data/tessdata` (depois funciona offline). Fotos nítidas, retas e bem iluminadas dão o melhor resultado; confira sempre os campos marcados com "confira".
 
-## Learn More
+## Template do contrato
+Se o texto do contrato mudar, substitua `templates/original.docx` e rode:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run template
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Isso gera `templates/contrato-base.docx` com os campos `{nome}`, `{cpf}`, `{endereco}`, `{naturalidade}`, `{funcao}`, a lista `{#servicos}` e `{data_extenso}`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Dados
+SQLite em `data/app.db` (fora do git). Para backup, copie esse arquivo.
 
-## Deploy on Vercel
+## Testes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+```
