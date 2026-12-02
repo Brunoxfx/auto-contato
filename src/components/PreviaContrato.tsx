@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Prestador } from "@/lib/tipos";
-import { dataPorExtenso, formatarEndereco, mascaraCpf } from "@/lib/validators";
+import { dataPorExtenso, formatarDadosBancarios, formatarEndereco, formatarPix, mascaraCpf } from "@/lib/validators";
 
 /** Valor do contratado: destacado quando preenchido, traço quando vazio. */
 function V({ children }: { children: string }) {
@@ -51,6 +51,8 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
         <p className="text-left"><b>ENDEREÇO:</b> <V>{formatarEndereco(p)}</V></p>
         <p><b>NATURALIDADE:</b> <V>{p.naturalidade}</V></p>
         <p><b>FUNÇÃO:</b> <V>{p.funcao}</V></p>
+        <p className="text-left"><b>DADOS BANCÁRIOS:</b> <V>{formatarDadosBancarios(p)}</V></p>
+        <p><b>CHAVE PIX:</b> <V>{formatarPix(p)}</V></p>
         <P>
           As partes acima identificadas têm, entre si, justo e acertado o presente Contrato de prestação de Serviços,
           que se regerá pelas cláusulas seguintes e pelas condições de preço, forma e termo de pagamento descritas no
@@ -70,11 +72,11 @@ export function PreviaContrato({ p, dataIso }: { p: Prestador; dataIso: string }
           de como ele deve ser entregue.
         </P>
         <P><b>CLÁUSULA 3ª.</b> O CONTRATANTE deverá efetuar o pagamento na forma e condições estabelecidas na cláusula 5ª.</P>
-        <T>OBRIGAÇÕES DO CONTRATADO</T>
-        <P><b>CLÁUSULA 4ª.</b> O CONTRATADO deverá fornecer Nota Fiscal de Serviços, referente ao(s) pagamento(s) efetuado(s) pelo CONTRATANTE.</P>
       </Folha>
 
       <Folha numero={2}>
+        <T>OBRIGAÇÕES DO CONTRATADO</T>
+        <P><b>CLÁUSULA 4ª.</b> O CONTRATADO deverá fornecer Nota Fiscal de Serviços, referente ao(s) pagamento(s) efetuado(s) pelo CONTRATANTE.</P>
         <T>DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO.</T>
         <P><b>CLÁUSULA 5ª.</b> O presente serviço será remunerado, conforme evolução de obra sendo pago dia 05 e 20 do mês.</P>
         <T>DA RESCISÃO IMOTIVADA</T>

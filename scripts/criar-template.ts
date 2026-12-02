@@ -84,7 +84,15 @@ xml = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (original) => {
   for (const [re, rotulo, tag] of CAMPOS) {
     if (re.test(texto)) {
       encontrados.add(tag);
-      return trocarRuns(p, run(rotulo, true) + run(tag));
+      const linha = trocarRuns(p, run(rotulo, true) + run(tag));
+      if (tag !== "{funcao}") return linha;
+      // Logo abaixo da FUNÇÃO: dados bancários e PIX do contratado (mesma formatação de parágrafo).
+      encontrados.add("bancarios");
+      return (
+        linha +
+        trocarRuns(p, run("DADOS BANCÁRIOS: ", true) + run("{dados_bancarios}")) +
+        trocarRuns(p, run("CHAVE PIX: ", true) + run("{pix}"))
+      );
     }
   }
 
@@ -106,7 +114,7 @@ xml = xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (original) => {
   return p;
 });
 
-const esperados = [...CAMPOS.map((c) => c[2]), "servicos", "data"];
+const esperados = [...CAMPOS.map((c) => c[2]), "bancarios", "servicos", "data"];
 const faltando = esperados.filter((e) => !encontrados.has(e));
 if (faltando.length) {
   console.error("Não encontrei no template:", faltando.join(", "));

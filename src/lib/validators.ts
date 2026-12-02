@@ -147,3 +147,35 @@ export function erroPix(tipo: TipoChavePix, chave: string): string {
   }
   return "";
 }
+
+const NOME_TIPO_CONTA: Record<string, string> = {
+  corrente: "Conta corrente",
+  poupanca: "Conta poupança",
+  pagamento: "Conta pagamento",
+};
+
+const NOME_TIPO_PIX: Record<string, string> = {
+  cpf: "CPF",
+  cnpj: "CNPJ",
+  email: "e-mail",
+  telefone: "celular",
+  aleatoria: "chave aleatória",
+};
+
+/** "260 – Nubank, Agência 0001, Conta corrente 12345-6" (vazio se nada foi informado). */
+export function formatarDadosBancarios(p: { banco: string; agencia: string; conta: string; tipo_conta: string }): string {
+  return [
+    p.banco.trim(),
+    p.agencia.trim() ? `Agência ${p.agencia.trim()}` : "",
+    p.conta.trim() ? `${NOME_TIPO_CONTA[p.tipo_conta] ?? "Conta"} ${p.conta.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** "529.982.247-25 (CPF)" (vazio se não houver chave). */
+export function formatarPix(p: { pix_tipo: string; pix_chave: string }): string {
+  if (!p.pix_chave.trim()) return "";
+  const tipo = p.pix_tipo as TipoChavePix;
+  return `${mascaraPix(tipo, p.pix_chave)}${NOME_TIPO_PIX[tipo] ? ` (${NOME_TIPO_PIX[tipo]})` : ""}`;
+}

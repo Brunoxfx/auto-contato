@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 import type { Prestador } from "./tipos";
-import { dataPorExtenso, formatarEndereco, hojeIso, mascaraCpf } from "./validators";
+import { dataPorExtenso, formatarDadosBancarios, formatarEndereco, formatarPix, hojeIso, mascaraCpf } from "./validators";
 
 const run = promisify(execFile);
 const TEMPLATE = path.join(process.cwd(), "templates", "contrato-base.docx");
@@ -20,6 +20,8 @@ export function dadosDoContrato(p: Prestador, dataIso = hojeIso()) {
     endereco: formatarEndereco(p),
     naturalidade: p.naturalidade,
     funcao: p.funcao,
+    dados_bancarios: formatarDadosBancarios(p),
+    pix: formatarPix(p),
     servicos: p.servicos.filter((s) => s.trim()).length ? p.servicos.filter((s) => s.trim()) : [""],
     data_extenso: dataPorExtenso(dataIso),
   };

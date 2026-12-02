@@ -26,6 +26,12 @@ describe("contrato gerado", () => {
         cep: "01001000",
         funcao: "Pintor",
         servicos: ["Pintura interna", "Textura"],
+        banco: "260 – Nubank",
+        agencia: "0001",
+        conta: "12345-6",
+        tipo_conta: "poupanca",
+        pix_tipo: "cpf",
+        pix_chave: "52998224725",
       },
       "2026-12-01",
     ),
@@ -36,7 +42,9 @@ describe("contrato gerado", () => {
     expect(texto).toContain("CPF: 529.982.247-25");
     expect(texto).toContain("ENDEREÇO: Rua A, 10 – Centro, São Paulo - SP, 01001-000");
     expect(texto).toContain("NATURALIDADE: Recife/PE");
-    expect(texto).toContain("FUNÇÃO: Pintor");
+    expect(texto).toContain(
+      "FUNÇÃO: Pintor\nDADOS BANCÁRIOS: 260 – Nubank, Agência 0001, Conta poupança 12345-6\nCHAVE PIX: 529.982.247-25 (CPF)",
+    );
     expect(texto).toContain("- Pintura interna\n- Textura");
     expect(texto).toContain("São Paulo, 01 de Dezembro de 2026.");
     expect(texto).not.toMatch(/\{[a-z_#/.]+\}/);
