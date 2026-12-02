@@ -19,11 +19,11 @@ export default function Lista() {
   const [busca, setBusca] = useState("");
   const [lista, setLista] = useState<Prestador[] | null>(null);
   const [gerando, setGerando] = useState<number | null>(null);
-  const [libreoffice, setLibreoffice] = useState(true);
+  const [geraPdf, setGeraPdf] = useState(true);
   const buscaRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch("/api/status").then((r) => r.json()).then((s) => setLibreoffice(s.libreoffice)).catch(() => {});
+    fetch("/api/status").then((r) => r.json()).then((s) => setGeraPdf(s.pdf)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -74,10 +74,10 @@ export default function Lista() {
         <p className="text-sm text-zinc-500">Cadastre em segundos e gere o contrato de prestação de serviços.</p>
       </div>
 
-      {!libreoffice && (
+      {!geraPdf && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <b className="font-medium">LibreOffice não encontrado.</b> Os contratos saem em DOCX por enquanto. Para gerar
-          PDF, instale o{" "}
+          <b className="font-medium">Nenhum conversor de PDF encontrado.</b> Os contratos saem em DOCX por enquanto. Para
+          gerar PDF, use um computador com o <b className="font-medium">Microsoft Word</b> instalado ou instale o{" "}
           <a href="https://pt-br.libreoffice.org/baixe-ja/libreoffice-novo/" target="_blank" rel="noreferrer" className="underline">
             LibreOffice
           </a>{" "}
@@ -145,7 +145,7 @@ export default function Lista() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition hover:border-bronze-200 hover:text-marinho disabled:opacity-60"
               >
                 {gerando === p.id ? <Loader2 className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
-                <span className="hidden sm:inline">{libreoffice ? "PDF" : "DOCX"}</span>
+                <span className="hidden sm:inline">{geraPdf ? "PDF" : "DOCX"}</span>
               </button>
               <ChevronRight className="hidden size-4 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-zinc-500 sm:block" />
             </motion.li>

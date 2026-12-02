@@ -7,7 +7,7 @@ Sistema local para **cadastrar prestadores de serviço** e gerar o **Contrato de
 - **Função** escolhida preenche os serviços da Cláusula 1ª. Funções novas ficam salvas.
 - **Dados bancários e chave PIX** validados e impressos no contrato.
 - **Prévia ao vivo** do contrato no papel timbrado enquanto você digita.
-- Gera **PDF** (com LibreOffice) ou **DOCX**, mantendo logo, cabeçalho e formatação do original.
+- Gera **PDF** (pelo Microsoft Word ou pelo LibreOffice) ou **DOCX**, mantendo logo, cabeçalho e formatação do original.
 
 ---
 
@@ -33,11 +33,14 @@ Sistema local para **cadastrar prestadores de serviço** e gerar o **Contrato de
 |---|---|---|---|
 | **Git** | qualquer recente | baixar e atualizar o código | Sim |
 | **Node.js** | **24 LTS** (mínimo 22.13) | rodar o sistema | Sim |
-| **LibreOffice** | 7 ou mais novo | converter o contrato para **PDF** | Não. Sem ele, o contrato sai em **DOCX** |
+| **Microsoft Word** (Office) | 2013 ou mais novo, Windows | converter o contrato para **PDF** (preferido: o modelo foi feito no Word) | Um dos dois, para ter PDF |
+| **LibreOffice** | 7 ou mais novo | converter para **PDF** quando não houver Word (ou em macOS/Linux) | Um dos dois, para ter PDF |
 | Navegador | Chrome, Edge ou Firefox | usar o sistema | Sim |
 | Internet | só na 1ª leitura de documento e para o CEP | baixar o modelo de OCR (~2,5 MB) e consultar o ViaCEP | Parcial |
 
 > O banco de dados (SQLite) já vem embutido no Node.js 24. **Não é preciso instalar banco de dados.**
+>
+> **PDF:** se o computador já tem o **Microsoft Office/Word** instalado e ativado, o sistema usa o Word sozinho e **não é preciso instalar o LibreOffice**. Sem Word nem LibreOffice, o contrato sai em DOCX.
 
 ---
 
@@ -52,6 +55,8 @@ winget install --id Git.Git -e
 ```powershell
 winget install --id OpenJS.NodeJS.LTS -e
 ```
+
+Só se o computador **não** tiver o Microsoft Word:
 
 ```powershell
 winget install --id TheDocumentFoundation.LibreOffice -e
@@ -70,7 +75,7 @@ npm -v
 > **Sem o `winget`?** Baixe os instaladores e clique em "Avançar" até o fim:
 > - Git: https://git-scm.com/download/win
 > - Node.js (versão **LTS**): https://nodejs.org/pt
-> - LibreOffice: https://pt-br.libreoffice.org/baixe-ja/libreoffice-novo/
+> - LibreOffice (só se não tiver o Word): https://pt-br.libreoffice.org/baixe-ja/libreoffice-novo/
 
 ---
 
@@ -235,6 +240,9 @@ Crie um arquivo **`.env.local`** na raiz do projeto, se precisar:
 # Caminho do LibreOffice, se instalou em outro lugar
 SOFFICE_PATH=C:\Program Files\LibreOffice\program\soffice.exe
 
+# Usar o LibreOffice mesmo com o Word instalado
+PDF_MOTOR=libreoffice
+
 # Salva as imagens e textos de cada tentativa de OCR em data/ocr-debug (para diagnosticar leituras ruins)
 OCR_DEBUG=1
 ```
@@ -250,7 +258,8 @@ Depois de mudar, reinicie o sistema.
 | `'node' não é reconhecido…` / `command not found: node` | O Node não foi instalado ou o terminal foi aberto antes da instalação. Feche e abra o terminal. Se continuar, reinstale o Node (seção 2). |
 | `npm.ps1 não pode ser carregado porque a execução de scripts foi desabilitada` (PowerShell) | Use o **Prompt de Comando** (`cmd`) ou o **Git Bash** no lugar do PowerShell, ou rode `npm.cmd install` / `npm.cmd start`. |
 | `node -v` mostra versão menor que 22.13 | Atualize o Node: `winget upgrade --id OpenJS.NodeJS.LTS -e` (Windows) ou repita a instalação. |
-| Aviso amarelo "**LibreOffice não encontrado**" | Instale o LibreOffice (seção 2/3/4) e reinicie o sistema. Instalou em outro lugar? Configure `SOFFICE_PATH` (seção 9). |
+| Aviso amarelo "**Nenhum conversor de PDF encontrado**" | O computador não tem Microsoft Word nem LibreOffice. Instale um dos dois e reinicie o sistema. LibreOffice em outro lugar? Configure `SOFFICE_PATH` (seção 9). |
+| Pede PDF mas baixa DOCX, mesmo com o Word instalado | Abra o Word uma vez à mão e feche avisos de ativação, login da conta Microsoft ou "Modo de Exibição Protegido". Confira se o Office está ativado. O sistema usa o Word escondido, e um aviso pendente faz a conversão falhar; nesse caso ele entrega o DOCX. |
 | `EADDRINUSE: address already in use :::3000` | O sistema já está aberto em outra janela. Feche a outra janela, ou rode em outra porta: `npm start -- -p 3001` e abra `http://localhost:3001`. |
 | `npm ERR! code EEXIST` ou erro de cache no `npm install` | `npm cache clean --force` e depois `npm install` de novo. |
 | Erro ao instalar o `sharp` (`npm install`) | Confira se o Node é 64 bits e versão 24. Depois: apague a pasta `node_modules` e rode `npm install` de novo. |
@@ -281,7 +290,7 @@ Depois de mudar, reinicie o sistema.
 - **Tailwind CSS 4**, ícones `lucide-react`, animações `motion`, avisos `sonner`
 - **SQLite** pelo `node:sqlite` nativo do Node (arquivo `data/app.db`)
 - **OCR:** `tesseract.js` (português) + `sharp` (recorte do documento, remoção do fundo de segurança, contraste) + `pdf-parse` (PDFs)
-- **Contrato:** `docxtemplater` + `pizzip` (DOCX) e LibreOffice headless (PDF)
+- **Contrato:** `docxtemplater` + `pizzip` (DOCX); PDF pelo Microsoft Word (automação COM via PowerShell, no Windows) ou pelo LibreOffice headless
 - **CEP:** ViaCEP, consultado direto pelo navegador
 
 ### Estrutura

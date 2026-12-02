@@ -44,7 +44,7 @@ export async function buscarCep(cep: string): Promise<ViaCep | null> {
   return d.erro ? null : d;
 }
 
-/** Baixa o contrato. Se pediu PDF e o servidor devolveu DOCX, avisa sobre o LibreOffice. */
+/** Baixa o contrato. Se pediu PDF e o servidor devolveu DOCX, avisa que falta o Word ou o LibreOffice. */
 export async function baixarContrato(id: number, formato: "pdf" | "docx", data?: string) {
   const qs = new URLSearchParams({ formato, ...(data ? { data } : {}) });
   const r = await fetch(`/api/prestadores/${id}/contrato?${qs}`);
@@ -60,7 +60,7 @@ export async function baixarContrato(id: number, formato: "pdf" | "docx", data?:
 
   if (formato === "pdf" && r.headers.get("X-Formato") === "docx") {
     toast.warning("Baixei o DOCX", {
-      description: "Para gerar PDF, instale o LibreOffice (gratuito) e reinicie o app.",
+      description: "Para gerar PDF é preciso o Microsoft Word ou o LibreOffice (gratuito) neste computador.",
       duration: 8000,
     });
   } else {

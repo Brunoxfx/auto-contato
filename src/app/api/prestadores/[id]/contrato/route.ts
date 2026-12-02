@@ -17,9 +17,14 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/prestadores/
   let formato = req.nextUrl.searchParams.get("formato") === "docx" ? "docx" : "pdf";
   let arquivo: Buffer = docx;
   if (formato === "pdf") {
-    const pdf = await converterParaPdf(docx);
-    if (pdf) arquivo = pdf;
-    else formato = "docx"; // sem LibreOffice: entrega o .docx
+    try {
+      const pdf = await converterParaPdf(docx);
+      if (pdf) arquivo = pdf;
+      else formato = "docx"; // sem Word nem LibreOffice: entrega o .docx
+    } catch (e) {
+      console.error("[pdf] conversão falhou, entregando DOCX:", e);
+      formato = "docx";
+    }
   }
 
   return new Response(new Uint8Array(arquivo), {

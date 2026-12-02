@@ -46,23 +46,91 @@ export function caminhoSoffice(): string | null {
   return candidatos.find((c) => fs.existsSync(c)) ?? null;
 }
 
-/** Converte .docx → .pdf com LibreOffice headless. Retorna null se não estiver instalado. */
+let wordInstalado: Promise<boolean> | undefined;
+
+/** Microsoft Word instalado no Windows (registrado para automação COM)? Resultado guardado. */
+export function temWord(): Promise<boolean> {
+  if (process.platform !== "win32" || process.env.PDF_MOTOR === "libreoffice") return Promise.resolve(false);
+  wordInstalado ??= run("reg", ["query", "HKCR\\Word.Application\\CurVer"], { timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  return wordInstalado;
+}
+
+export type MotorPdf = "word" | "libreoffice";
+
+/** Quem vai converter o PDF: o Word (mais fiel ao modelo, feito no Word) ou o LibreOffice. */
+export async function motorPdf(): Promise<MotorPdf | null> {
+  if (await temWord()) return "word";
+  return caminhoSoffice() ? "libreoffice" : null;
+}
+
+/**
+ * Script do PowerShell que abre o .docx no Word (invisível, só leitura) e exporta em PDF.
+ * Os caminhos vão por variável de ambiente para não ter problema com aspas e acentos.
+ */
+const SCRIPT_WORD = `
+$ErrorActionPreference = 'Stop'
+$word = $null; $doc = $null
+try {
+  $word = New-Object -ComObject Word.Application
+  $word.Visible = $false
+  $word.DisplayAlerts = 0
+  $doc = $word.Documents.Open($env:CONTRATO_DOCX, $false, $true, $false)
+  $doc.ExportAsFixedFormat($env:CONTRATO_PDF, 17)
+} finally {
+  if ($doc) { $doc.Saved = $true; $doc.Close() }
+  if ($word) { $word.Quit() }
+}
+`;
+
+// O Word é um só por computador: uma conversão por vez.
+let filaWord: Promise<unknown> = Promise.resolve();
+
+function converterComWord(docxPath: string, pdfPath: string): Promise<void> {
+  const tarefa = filaWord.then(() =>
+    run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", SCRIPT_WORD], {
+      timeout: 90_000,
+      windowsHide: true,
+      env: { ...process.env, CONTRATO_DOCX: docxPath, CONTRATO_PDF: pdfPath },
+    }),
+  );
+  filaWord = tarefa.catch(() => {});
+  return tarefa.then(() => undefined);
+}
+
+async function converterComLibreOffice(soffice: string, dir: string, docxPath: string): Promise<void> {
+  // Perfil isolado: evita conflito com um LibreOffice aberto pelo usuário.
+  const perfil = "file:///" + path.join(dir, "perfil").replace(/\\/g, "/");
+  await run(soffice, [`-env:UserInstallation=${perfil}`, "--headless", "--convert-to", "pdf", "--outdir", dir, docxPath], {
+    timeout: 60_000,
+  });
+}
+
+/**
+ * Converte .docx → .pdf pelo Microsoft Word ou, na falta dele, pelo LibreOffice.
+ * Retorna null se nenhum dos dois estiver instalado (o app entrega o .docx).
+ */
 export async function converterParaPdf(docx: Buffer): Promise<Buffer | null> {
-  const soffice = caminhoSoffice();
-  if (!soffice) return null;
+  const motor = await motorPdf();
+  if (!motor) return null;
 
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "contrato-"));
-  const nome = `${randomUUID()}.docx`;
+  const docxPath = path.join(dir, `${randomUUID()}.docx`);
+  const pdfPath = docxPath.replace(/\.docx$/, ".pdf");
   try {
-    await fsp.writeFile(path.join(dir, nome), docx);
-    // Perfil isolado: evita conflito com um LibreOffice aberto pelo usuário.
-    const perfil = "file:///" + path.join(dir, "perfil").replace(/\\/g, "/");
-    await run(
-      soffice,
-      [`-env:UserInstallation=${perfil}`, "--headless", "--convert-to", "pdf", "--outdir", dir, path.join(dir, nome)],
-      { timeout: 60_000 },
-    );
-    return await fsp.readFile(path.join(dir, nome.replace(/\.docx$/, ".pdf")));
+    await fsp.writeFile(docxPath, docx);
+    try {
+      if (motor === "word") await converterComWord(docxPath, pdfPath);
+      else await converterComLibreOffice(caminhoSoffice()!, dir, docxPath);
+    } catch (e) {
+      // Word falhou (ex.: aviso de ativação aberto): tenta o LibreOffice, se houver.
+      const soffice = caminhoSoffice();
+      if (motor !== "word" || !soffice) throw e;
+      console.warn("[pdf] Word falhou, tentando LibreOffice:", (e as Error).message);
+      await converterComLibreOffice(soffice, dir, docxPath);
+    }
+    return await fsp.readFile(pdfPath);
   } finally {
     fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
   }
