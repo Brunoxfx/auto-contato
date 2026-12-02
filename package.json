@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "template": "tsx scripts/criar-template.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start:rede": "next start -H 0.0.0.0"
   },
   "dependencies": {
     "docxtemplater": "^3.71.1",
@@ -34,5 +35,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }
