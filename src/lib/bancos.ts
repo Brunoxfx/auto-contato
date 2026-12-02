@@ -1,0 +1,31 @@
+/** Bancos e instituições de pagamento mais usados (código COMPE + nome). */
+export const BANCOS: { codigo: string; nome: string }[] = [
+  { codigo: "001", nome: "Banco do Brasil" },
+  { codigo: "104", nome: "Caixa Econômica Federal" },
+  { codigo: "341", nome: "Itaú Unibanco" },
+  { codigo: "237", nome: "Bradesco" },
+  { codigo: "033", nome: "Santander" },
+  { codigo: "260", nome: "Nubank" },
+  { codigo: "077", nome: "Banco Inter" },
+  { codigo: "336", nome: "C6 Bank" },
+  { codigo: "290", nome: "PagBank (PagSeguro)" },
+  { codigo: "323", nome: "Mercado Pago" },
+  { codigo: "380", nome: "PicPay" },
+  { codigo: "748", nome: "Sicredi" },
+  { codigo: "756", nome: "Sicoob" },
+  { codigo: "212", nome: "Banco Original" },
+  { codigo: "655", nome: "Banco Votorantim" },
+  { codigo: "041", nome: "Banrisul" },
+  { codigo: "070", nome: "BRB – Banco de Brasília" },
+  { codigo: "004", nome: "Banco do Nordeste" },
+  { codigo: "422", nome: "Banco Safra" },
+  { codigo: "208", nome: "BTG Pactual" },
+  { codigo: "403", nome: "Cora" },
+  { codigo: "197", nome: "Stone" },
+  { codigo: "102", nome: "XP Investimentos" },
+  { codigo: "623", nome: "Banco Pan" },
+  { codigo: "121", nome: "Agibank" },
+  { codigo: "735", nome: "Neon" },
+];
+
+export const rotuloBanco = (b: { codigo: string; nome: string }) => `${b.codigo} – ${b.nome}`;

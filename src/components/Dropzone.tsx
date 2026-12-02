@@ -8,14 +8,16 @@ interface Props {
   compacto?: boolean;
 }
 
-const ACEITOS = "image/jpeg,image/png,image/webp,application/pdf";
+const ACEITOS = "image/*,application/pdf,.heic,.heif";
+const aceito = (f: File) =>
+  /^image\//.test(f.type) || f.type === "application/pdf" || /\.(jpe?g|png|webp|pdf|hei[cf])$/i.test(f.name);
 
 export function Dropzone({ onArquivos, compacto }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [arrastando, setArrastando] = useState(false);
 
   const receber = (lista: FileList | null) => {
-    const files = Array.from(lista ?? []).filter((f) => /^image\/|application\/pdf/.test(f.type));
+    const files = Array.from(lista ?? []).filter(aceito);
     if (files.length) onArquivos(files);
   };
 

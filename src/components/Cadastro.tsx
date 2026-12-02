@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Check, CircleAlert, Download, FileText, Loader2, MapPin, Trash2, UserRound, Briefcase, X,
+  ArrowLeft, Check, CircleAlert, Download, FileText, Landmark, Loader2, MapPin, Trash2, UserRound, Briefcase, X,
 } from "lucide-react";
 import { Dropzone } from "./Dropzone";
 import { Campo, type OrigemCampo } from "./Campo";
 import { FuncaoCombobox } from "./FuncaoCombobox";
 import { ListaServicos } from "./ListaServicos";
+import { DadosBancarios } from "./DadosBancarios";
 import { PreviaContrato } from "./PreviaContrato";
 import { baixarContrato, buscarCep, lerDocumento, NOME_DOC, pegarArquivosPendentes } from "@/lib/cliente";
 import { PRESTADOR_VAZIO, type CampoOcr, type Funcao, type Prestador, type ResultadoOcr } from "@/lib/tipos";
@@ -24,6 +25,7 @@ interface Upload {
   nome: string;
   status: "lendo" | "ok" | "erro";
   detalhe?: string;
+  texto?: string; // texto bruto do OCR, para conferir quando nada foi reconhecido
 }
 
 let seq = 0;
@@ -44,6 +46,7 @@ export function Cadastro({ id }: { id: string }) {
   const [cepStatus, setCepStatus] = useState<"" | "buscando" | "ok" | "erro">("");
   const [ocupado, setOcupado] = useState<"" | "pdf" | "docx" | "salvar">("");
   const [aba, setAba] = useState<"form" | "previa">("form");
+  const [textoAberto, setTextoAberto] = useState<string | null>(null);
   const numeroRef = useRef<HTMLInputElement>(null);
   const ultimoCep = useRef("");
   const pRef = useRef(p);
@@ -130,8 +133,12 @@ export function Cadastro({ id }: { id: string }) {
     // Nunca sobrescreve o que já está preenchido: valores diferentes viram sugestão.
     const comparavel = (s: string) => s.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
     for (const [k, c] of Object.entries(r.campos) as [CampoOcr, { valor: string; confianca: number }][]) {
+      if (k === "rg") continue; // campo RG não é mais usado no cadastro
       const atualV = String(atual[k] ?? "").trim();
-      if (!atualV) novos[k] = c.valor;
+      // Leitura duvidosa nunca entra sozinha no campo: aparece como "Usar do RG: …".
+      if (c.confianca < 60) {
+        if (comparavel(atualV) !== comparavel(c.valor)) novasSugestoes[k] = { valor: c.valor, doc };
+      } else if (!atualV) novos[k] = c.valor;
       else if (comparavel(atualV) !== comparavel(c.valor)) novasSugestoes[k] = { valor: c.valor, doc };
     }
 
@@ -154,12 +161,15 @@ export function Cadastro({ id }: { id: string }) {
       try {
         const r = await lerDocumento(f);
         const n = aplicarOcr(r);
-        const total = Object.keys(r.campos).length;
+        const total = Object.keys(r.campos).filter((k) => k !== "rg").length;
         atualizar({
           status: total ? "ok" : "erro",
           detalhe: total
             ? `${NOME_DOC[r.tipo]} lido · ${n} campo${n === 1 ? "" : "s"}${total > n ? ` (+${total - n} sugest${total - n === 1 ? "ão" : "ões"})` : ""}`
-            : "Não encontrei dados. Tente uma foto mais nítida",
+            : r.texto.trim().length < 20
+              ? "Não consegui ler texto nesta foto"
+              : "Li o texto, mas não reconheci os campos",
+          texto: r.texto, // sempre disponível em "ver o que foi lido"
         });
       } catch (e) {
         atualizar({ status: "erro", detalhe: (e as Error).message });
@@ -313,6 +323,11 @@ export function Cadastro({ id }: { id: string }) {
                       <span className="truncate">
                         {u.status === "lendo" ? <>Lendo <b className="font-medium">{u.nome}</b>…</> : u.detalhe}
                       </span>
+                      {u.texto !== undefined && (
+                        <button type="button" onClick={() => setTextoAberto(textoAberto === u.texto ? null : u.texto!)} className="shrink-0 font-medium underline underline-offset-2">
+                          ver o que foi lido
+                        </button>
+                      )}
                       {u.status !== "lendo" && (
                         <button type="button" aria-label="Dispensar" onClick={() => setUploads((x) => x.filter((i) => i.id !== u.id))} className="grid size-4 place-items-center rounded-full text-zinc-400 hover:bg-black/5 hover:text-zinc-700">
                           <X className="size-3" />
@@ -323,6 +338,17 @@ export function Cadastro({ id }: { id: string }) {
                 </motion.ul>
               )}
             </AnimatePresence>
+            {textoAberto !== null && (
+              <div className="mt-3 rounded-xl border border-zinc-200 bg-white p-3">
+                <div className="mb-2 flex items-center justify-between text-xs text-zinc-500">
+                  <span>Texto que o OCR leu da foto (para conferir o que deu errado)</span>
+                  <button type="button" onClick={() => setTextoAberto(null)} className="hover:text-zinc-800"><X className="size-3.5" /></button>
+                </div>
+                <pre className="scroll-fino max-h-48 overflow-auto font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-700">
+                  {textoAberto.trim() || "(nenhum texto encontrado)"}
+                </pre>
+              </div>
+            )}
           </div>
 
           <Secao icone={<UserRound className="size-4" />} titulo="Dados pessoais">
@@ -345,7 +371,6 @@ export function Cadastro({ id }: { id: string }) {
                 </p>
               )}
             </div>
-            <Campo label="RG" {...props("rg")} onValor={(v) => alterar("rg", v)} placeholder="00.000.000-0" />
             <Campo label="Data de nascimento" {...props("data_nascimento")} valor={mascaraData(p.data_nascimento)} onValor={(v) => alterar("data_nascimento", mascaraData(v))} inputMode="numeric" placeholder="dd/mm/aaaa" />
             <Campo label="Naturalidade" {...props("naturalidade")} onValor={(v) => alterar("naturalidade", v)} placeholder="Cidade/UF" />
           </Secao>
@@ -389,6 +414,10 @@ export function Cadastro({ id }: { id: string }) {
                 className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm shadow-xs outline-none transition hover:border-zinc-300 focus:border-bronze focus:ring-4 focus:ring-bronze-200/50"
               />
             </label>
+          </Secao>
+
+          <Secao icone={<Landmark className="size-4" />} titulo="Dados bancários">
+            <DadosBancarios p={p} alterar={alterar} erros={erros} />
           </Secao>
 
           {/* Ações */}

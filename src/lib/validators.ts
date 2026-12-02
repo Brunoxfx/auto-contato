@@ -89,3 +89,61 @@ export function capitalizarNome(nome: string): string {
     .map((p, i) => (i > 0 && minusculas.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
     .join(" ");
 }
+
+export function cnpjValido(cnpj: string): boolean {
+  const d = soDigitos(cnpj);
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = (base: string) => {
+    const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const resto = [...base].reduce((s, n, i) => s + Number(n) * pesos[i], 0) % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  return dv(d.slice(0, 12)) === Number(d[12]) && dv(d.slice(0, 13)) === Number(d[13]);
+}
+
+export function mascaraTelefone(v: string): string {
+  const d = soDigitos(v).slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+export function mascaraCnpj(v: string): string {
+  const d = soDigitos(v).slice(0, 14);
+  return d
+    .replace(/^(\d{2})(\d)/, "$1.$2")
+    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1/$2")
+    .replace(/(\d{4})(\d{1,2})$/, "$1-$2");
+}
+
+export type TipoChavePix = "cpf" | "cnpj" | "email" | "telefone" | "aleatoria" | "";
+
+/** Chave como deve ser guardada: só dígitos para CPF/CNPJ/telefone, minúsculas no e-mail. */
+export function normalizarPix(tipo: TipoChavePix, chave: string): string {
+  if (tipo === "cpf" || tipo === "cnpj" || tipo === "telefone") return soDigitos(chave);
+  if (tipo === "email" || tipo === "aleatoria") return chave.trim().toLowerCase();
+  return chave.trim();
+}
+
+export function mascaraPix(tipo: TipoChavePix, chave: string): string {
+  if (tipo === "cpf") return mascaraCpf(chave);
+  if (tipo === "cnpj") return mascaraCnpj(chave);
+  if (tipo === "telefone") return mascaraTelefone(chave);
+  return chave;
+}
+
+/** Mensagem de erro da chave PIX, ou "" se estiver ok (vazia também é ok: é opcional). */
+export function erroPix(tipo: TipoChavePix, chave: string): string {
+  const c = normalizarPix(tipo, chave);
+  if (!c) return "";
+  if (tipo === "cpf" && !cpfValido(c)) return "CPF inválido";
+  if (tipo === "cnpj" && !cnpjValido(c)) return "CNPJ inválido";
+  if (tipo === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return "E-mail inválido";
+  if (tipo === "telefone" && !/^\d{10,11}$/.test(c)) return "Telefone com DDD: (11) 91234-5678";
+  if (tipo === "aleatoria" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c)) {
+    return "Chave aleatória tem 32 caracteres no formato xxxxxxxx-xxxx-…";
+  }
+  return "";
+}

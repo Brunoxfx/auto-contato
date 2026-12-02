@@ -52,6 +52,15 @@ function conexao(): DatabaseSync {
       atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
   `);
+  // Migração: colunas de dados bancários (bancos criados antes desta versão).
+  const existentes = new Set((db.prepare("PRAGMA table_info(prestadores)").all() as { name: string }[]).map((c) => c.name));
+  const novas: [string, string][] = [
+    ["banco", "''"], ["agencia", "''"], ["conta", "''"], ["tipo_conta", "'corrente'"], ["pix_tipo", "'cpf'"], ["pix_chave", "''"],
+  ];
+  for (const [col, padrao] of novas) {
+    if (!existentes.has(col)) db.exec(`ALTER TABLE prestadores ADD COLUMN ${col} TEXT NOT NULL DEFAULT ${padrao}`);
+  }
+
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM funcoes").get() as { n: number };
   if (n === 0) {
     const ins = db.prepare("INSERT INTO funcoes (nome, servicos) VALUES (?, ?)");
@@ -68,6 +77,7 @@ const paraFuncao = (l: Linha): Funcao => ({ ...(l as unknown as Funcao), servico
 const COLUNAS = [
   "nome", "cpf", "rg", "data_nascimento", "naturalidade", "cep", "logradouro",
   "numero", "complemento", "bairro", "cidade", "uf", "funcao", "servicos",
+  "banco", "agencia", "conta", "tipo_conta", "pix_tipo", "pix_chave",
 ] as const;
 
 function valores(p: Prestador) {

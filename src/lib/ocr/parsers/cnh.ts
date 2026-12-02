@@ -1,5 +1,5 @@
 import {
-  type Campos, dataMaisAntiga, definir, encontrarDatas, formatarNaturalidade, indiceRotulo, limparNome,
+  type Campos, dataSemRotulo, definir, encontrarDatas, formatarNaturalidade, indiceRotulo, limparNome,
   linhasDe, melhorCpf, norm, pareceNome, valorDoRotulo, corrigirDigitos,
 } from "./comum";
 
@@ -41,6 +41,6 @@ export function parseCnh(texto: string, base: number): Campos {
 
   const iNasc = indiceRotulo(linhas, /DATA (DE )?NASCIMENTO/);
   const perto = iNasc >= 0 ? encontrarDatas(linhas.slice(iNasc, iNasc + 2).join(" ")) : [];
-  definir(campos, "data_nascimento", perto[0] ?? dataMaisAntiga(encontrarDatas(texto)), perto[0] ? base : base * 0.7);
+  definir(campos, "data_nascimento", perto[0] ?? dataSemRotulo(texto, base), perto[0] ? base : base * 0.7);
   return campos;
 }

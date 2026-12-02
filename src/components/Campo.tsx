@@ -21,6 +21,9 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> 
   className?: string;
 }
 
+/** "da CNH", "do RG", "do ViaCEP". */
+const artigo = (doc: string) => (/CNH|CIN/.test(doc) && !/RG/.test(doc) ? "da" : "do");
+
 /** Input com rótulo, selo "do RG", destaque de baixa confiança e sugestão do OCR. */
 export const Campo = forwardRef<HTMLInputElement, Props>(function Campo(
   { label, valor, onValor, origem, sugestao, onAceitarSugestao, erro, aDireita, className = "", ...resto },
@@ -38,7 +41,7 @@ export const Campo = forwardRef<HTMLInputElement, Props>(function Campo(
             }`}
           >
             {duvidoso ? <AlertTriangle className="size-3" /> : <Sparkles className="size-3" />}
-            {duvidoso ? `confira · ${origem.doc}` : `do ${origem.doc}`}
+            {duvidoso ? `confira · ${origem.doc}` : `${artigo(origem.doc)} ${origem.doc}`}
           </span>
         )}
       </span>
@@ -67,7 +70,7 @@ export const Campo = forwardRef<HTMLInputElement, Props>(function Campo(
           onClick={onAceitarSugestao}
           className="mt-1 block max-w-full truncate text-left text-xs text-bronze hover:underline"
         >
-          Usar do {sugestao.doc}: <strong className="font-medium">{sugestao.valor}</strong>
+          Usar {artigo(sugestao.doc)} {sugestao.doc}: <strong className="font-medium">{sugestao.valor}</strong>
         </button>
       )}
     </label>

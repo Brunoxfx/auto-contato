@@ -1,5 +1,5 @@
 import {
-  type Campos, dataMaisAntiga, definir, encontrarDatas, formatarNaturalidade, indiceRotulo, limparNome,
+  type Campos, dataSemRotulo, definir, encontrarDatas, formatarNaturalidade, indiceRotulo, limparNome,
   linhasDe, melhorCpf, norm, pareceNome, valorDoRotulo, corrigirDigitos,
 } from "./comum";
 
@@ -16,10 +16,13 @@ export function parseRg(texto: string, base: number): Campos {
   const nome = valorDoRotulo(linhas, /^NOME\b(?! SOCIAL)/, ROTULOS);
   if (pareceNome(nome)) definir(campos, "nome", limparNome(nome!), base);
 
+  // Número do RG só perto do rótulo; sem rótulo, qualquer sequência de dígitos viraria "RG".
   const iRg = indiceRotulo(linhas, /REGISTRO GERAL|\bR\.?G\.?\b/);
-  const trechoRg = iRg >= 0 ? linhas.slice(iRg, iRg + 2).join(" ") : texto;
-  const rg = /(\d{1,2}[.\s]?\d{3}[.\s]?\d{3}\s?-?\s?[\dxX])(?!\d)/.exec(corrigirDigitos(trechoRg.replace(/\d{2}\/\d{2}\/\d{4}/g, "")));
-  if (rg) definir(campos, "rg", rg[1].replace(/\s/g, ""), base);
+  if (iRg >= 0) {
+    const trechoRg = linhas.slice(iRg, iRg + 2).join(" ").replace(/\d{2}\s?[/.-]\s?\d{2}\s?[/.-]\s?\d{4}/g, "");
+    const rg = /(\d{1,2}[.\s]?\d{3}[.\s]?\d{3}\s?-?\s?[\dxX])(?!\d)/.exec(corrigirDigitos(trechoRg));
+    if (rg) definir(campos, "rg", rg[1].replace(/\s/g, ""), base);
+  }
 
   const iNat = indiceRotulo(linhas, /NATURALIDADE/);
   if (iNat >= 0) {
@@ -31,7 +34,7 @@ export function parseRg(texto: string, base: number): Campos {
 
   const iNasc = indiceRotulo(linhas, /NASCIMENTO/);
   const perto = iNasc >= 0 ? encontrarDatas(linhas.slice(iNasc, iNasc + 2).join(" ")) : [];
-  definir(campos, "data_nascimento", perto[0] ?? dataMaisAntiga(encontrarDatas(texto)), perto[0] ? base : base * 0.7);
+  definir(campos, "data_nascimento", perto[0] ?? dataSemRotulo(texto, base), perto[0] ? base : base * 0.7);
 
   const cpf = melhorCpf(texto, base);
   if (cpf) definir(campos, "cpf", cpf.valor, cpf.confianca);
@@ -81,7 +84,7 @@ export function parseCin(texto: string, base: number): Campos {
 
   const iNasc = indiceRotulo(linhas, /DATA DE NASCIMENTO|DATE OF BIRTH/);
   const perto = iNasc >= 0 ? encontrarDatas(linhas.slice(iNasc, iNasc + 2).join(" ")) : [];
-  const nascimento = perto[0] ?? mrz.nascimento ?? dataMaisAntiga(encontrarDatas(texto));
+  const nascimento = perto[0] ?? mrz.nascimento ?? dataSemRotulo(texto, base);
   definir(campos, "data_nascimento", nascimento, perto[0] || mrz.nascimento ? base : base * 0.7);
 
   const nat = valorDoRotulo(linhas, /NATURALIDADE(\s*\/\s*PLACE OF BIRTH)?|PLACE OF BIRTH/, ROTULOS_CIN);

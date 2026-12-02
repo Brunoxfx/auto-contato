@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { detectarTipo, interpretar } from "./detect";
 import { lerMrz } from "./parsers/rg";
-import { cpfValido, dataPorExtenso, formatarEndereco, mascaraCpf } from "../validators";
+import { cnpjValido, cpfValido, dataPorExtenso, erroPix, formatarEndereco, mascaraCpf, mascaraPix } from "../validators";
 
 const v = (r: ReturnType<typeof interpretar>, campo: keyof typeof r.campos) => r.campos[campo]?.valor;
 
@@ -149,9 +149,74 @@ describe("CPF com ruído de OCR", () => {
     expect(v(r, "cpf")).toBe("529.982.247-25");
     expect(r.campos.cpf!.confianca).toBeGreaterThanOrEqual(95);
   });
-  it("CPF inválido vem com confiança baixa", () => {
+  it("CPF inválido (lido errado) não é preenchido", () => {
     const r = interpretar("CARTEIRA DE IDENTIDADE\nCPF 123.456.789-00", 90);
-    expect(r.campos.cpf!.confianca).toBeLessThanOrEqual(40);
+    expect(r.campos.cpf).toBeUndefined();
+  });
+
+  it("foto ruim não chuta RG nem data sem rótulo", () => {
+    const r = interpretar("CARTEIRA DE IDENTIDADE\n4ae 23.481.552-7 x\n12/03/1961 ;;\nNOME\nJOSE DA SILVA", 52);
+    expect(r.campos.rg).toBeUndefined();
+    expect(r.campos.data_nascimento).toBeUndefined();
+    expect(v(r, "nome")).toBe("Jose da Silva");
+  });
+});
+
+describe("texto de foto real (com erros de OCR)", () => {
+  // Como o Tesseract devolve uma foto de RG com fundo de segurança: rótulos trocados,
+  // palavras coladas, sujeira nas pontas e sem o cabeçalho "REGISTRO GERAL".
+  const SUJO = `
+  ' ESTADO DE SÃO PAULO .
+  12.345.678-9                                   10/05/2015
+  NOVE
+  | CARLOS ALBERTO MENDES .
+  FILIACAO.
+  PEDRO MENDES
+  ANA LUCIA MENDES
+  NATURAL1DADE                    DATADE NASCIMENTO
+  CAMPINAS - SP                   14/09/1979
+  —
+  C P F 390.533.447-05
+  `;
+  const r = interpretar(SUJO, 62);
+  it("ainda reconhece os campos", () => {
+    expect(v(r, "nome")).toBe("Carlos Alberto Mendes");
+    expect(v(r, "naturalidade")).toBe("Campinas/SP");
+    expect(v(r, "data_nascimento")).toBe("14/09/1979");
+    expect(v(r, "cpf")).toBe("390.533.447-05");
+    expect(r.tipo).toBe("rg");
+  });
+
+  it("não confunde rótulo com naturalidade", () => {
+    const r2 = interpretar("CARTEIRA DE IDENTIDADE\nNATURALIDADE\nDATADE NASCIMENTO\n14/09/1979", 80);
+    expect(r2.campos.naturalidade).toBeUndefined();
+  });
+
+  it("documento sem cabeçalho ainda vira RG pelos campos", () => {
+    const r3 = interpretar("NOME\nJOSE PEREIRA LIMA\nDATA DE NASCIMENTO\n01/02/1980\nCPF 529.982.247-25", 70);
+    expect(v(r3, "nome")).toBe("Jose Pereira Lima");
+    expect(v(r3, "cpf")).toBe("529.982.247-25");
+    expect(r3.tipo).not.toBe("desconhecido");
+  });
+});
+
+describe("dados bancários", () => {
+  it("valida chave PIX por tipo", () => {
+    expect(erroPix("cpf", "529.982.247-25")).toBe("");
+    expect(erroPix("cpf", "529.982.247-24")).toBe("CPF inválido");
+    expect(erroPix("cnpj", "11.222.333/0001-81")).toBe("");
+    expect(erroPix("cnpj", "11.222.333/0001-80")).toBe("CNPJ inválido");
+    expect(erroPix("email", "joao@email.com")).toBe("");
+    expect(erroPix("email", "joao@")).not.toBe("");
+    expect(erroPix("telefone", "(11) 91234-5678")).toBe("");
+    expect(erroPix("telefone", "91234-5678")).not.toBe("");
+    expect(erroPix("aleatoria", "123e4567-e89b-12d3-a456-426614174000")).toBe("");
+    expect(erroPix("cpf", "")).toBe(""); // opcional
+  });
+  it("máscaras", () => {
+    expect(mascaraPix("telefone", "11912345678")).toBe("(11) 91234-5678");
+    expect(mascaraPix("cnpj", "11222333000181")).toBe("11.222.333/0001-81");
+    expect(cnpjValido("11222333000181")).toBe(true);
   });
 });
 
